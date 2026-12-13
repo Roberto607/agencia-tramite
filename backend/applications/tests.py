@@ -424,6 +424,33 @@ class ApplicationApiTests(APITestCase):
             6000,
         )
 
+    def test_create_application_with_declaration_of_value_service(self):
+        response = self.client.post(
+            reverse("application-create"),
+            {
+                "first_names": "Ana",
+                "last_names": "Pérez",
+                "identification_type": "cedula",
+                "identification_number": "123456789",
+                "country": "Italia",
+                "email": "ana@example.com",
+                "selected_services": '["declaracion_valores"]',
+                "selected_options": (
+                    '[{"service":"declaracion_valores",'
+                    '"service_label":"Declaración de valores",'
+                    '"group":"Declaración de valores",'
+                    '"option":"1 documento","time":"Tiempo por confirmar",'
+                    '"price":41,"currency":"EUR"}]'
+                ),
+            },
+            format="multipart",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        application = Application.objects.get(pk=response.data["id"])
+        self.assertEqual(application.selected_services, ["declaracion_valores"])
+        self.assertEqual(application.selected_options[0]["price"], 41)
+
     def test_create_application_requires_country(self):
         response = self.client.post(
             reverse("application-create"),

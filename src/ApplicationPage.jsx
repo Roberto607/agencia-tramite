@@ -287,6 +287,7 @@ const serviceCatalog = [
     ],
   },
   { value: 'representacion_juridica', label: 'Representación jurídica (abogados)', note: 'Tiempo y costo se informan al revisar tu consulta.' },
+  { value: 'declaracion_valores', label: 'Declaración de valores', note: 'Disponible para Italia; precio por confirmar para otros destinos.' },
   {
     value: 'traducciones_certificadas',
     label: 'Traducciones certificadas',
@@ -298,30 +299,54 @@ const serviceCatalog = [
   { value: 'otros', label: 'Otros', note: 'Te confirmaremos el tiempo y el costo según el trámite que necesitas.' },
 ]
 
-const apostilleTariffs = {
+const countryTariffs = {
   España: {
-    management: { price: 55, currency: 'EUR' },
-    defaultDocument: { price: 10, currency: 'EUR' },
-  },
-  Italia: {
-    management: { price: 55, currency: 'EUR' },
-    documentPrices: {
-      certificacion_nacimiento: { price: 25, currency: 'EUR' },
-      certificacion_antecedentes_penales: { price: 37, currency: 'EUR' },
-      titulos_estudio_certificacion_notas_plan_tematico: { price: 41, currency: 'EUR' },
-      certificacion_matrimonio_divorcio_solteria: { price: 85, currency: 'EUR' },
-    },
+    currency: 'EUR',
+    obtaining: 8,
+    minjus: 30,
+    criminalRecord: 35,
+    turn: 40,
+    service: 10,
+    consular: { defaultDocument: { price: 10, currency: 'EUR' } },
   },
   México: {
-    management: { price: 60, currency: 'USD' },
-    defaultDocument: { price: 54, currency: 'USD' },
+    currency: 'USD',
+    obtaining: 8,
+    minjus: 30,
+    criminalRecord: 35,
+    turn: 55,
+    consular: { defaultDocument: { price: 56, currency: 'USD' } },
   },
   Uruguay: {
-    management: { price: 50, currency: 'USD' },
-    defaultDocument: { price: 15, currency: 'EUR' },
-    documentPrices: {
-      titulos_estudio_certificacion_notas_plan_tematico: { price: 45, currency: 'EUR' },
-      representacion_juridica: { price: 120, currency: 'EUR' },
+    currency: 'USD',
+    obtaining: 8,
+    minjus: 25,
+    criminalRecord: 30,
+    turn: 55,
+    service: 15,
+    serviceCurrency: 'EUR',
+    consular: {
+      defaultDocument: { price: 15, currency: 'EUR' },
+      documentPrices: {
+        titulos_estudio_certificacion_notas_plan_tematico: { price: 45, currency: 'EUR' },
+      },
+    },
+  },
+  Italia: {
+    currency: 'EUR',
+    obtaining: 10,
+    minjus: 35,
+    criminalRecord: 40,
+    turn: 40,
+    service: 15,
+    translation: 15,
+    declarationOfValue: 41,
+    consular: {
+      documentPrices: {
+        certificacion_nacimiento: { price: 25, currency: 'EUR' },
+        certificacion_antecedentes_penales: { price: 37, currency: 'EUR' },
+        titulos_estudio_certificacion_notas_plan_tematico: { price: 41, currency: 'EUR' },
+      },
     },
   },
 }
@@ -329,8 +354,134 @@ const apostilleTariffs = {
 const paymentNotice = 'Información importante: Los trámites comenzarán una vez recibido el pago del monto requerido.'
 
 function getConsularDocumentTariff(country, service) {
-  const countryTariff = apostilleTariffs[country]
-  return countryTariff?.documentPrices?.[service] ?? countryTariff?.defaultDocument
+  const consularTariff = countryTariffs[country]?.consular
+  return consularTariff?.documentPrices?.[service] ?? consularTariff?.defaultDocument
+}
+
+function getPricingGroups(service, country) {
+  if (!service) return []
+  const tariff = countryTariffs[country]
+  if (!tariff) return service.pricingGroups ?? []
+
+  if (service.value === 'declaracion_valores') {
+    return tariff.declarationOfValue
+      ? [{
+        id: 'declaracion_valores',
+        label: 'Declaración de valores',
+        options: [{
+          id: 'declaracion_valores',
+          label: 'Declaración de valores',
+          time: 'Tiempo por confirmar',
+          price: tariff.declarationOfValue,
+          currency: tariff.currency,
+          perDocument: true,
+        }],
+      }]
+      : []
+  }
+
+  if (service.value === 'traducciones_certificadas' && tariff.translation) {
+    return [{
+      id: 'traduccion',
+      label: 'Traducción certificada',
+      options: [{
+        id: 'traduccion',
+        label: 'Traducción certificada',
+        time: 'Tiempo por confirmar',
+        price: tariff.translation,
+        currency: tariff.currency,
+        perDocument: true,
+      }],
+    }]
+  }
+
+  if (service.value === 'certificacion_antecedentes_penales') {
+    return [
+      {
+        id: 'antecedentes',
+        label: 'Antecedentes penales',
+        options: [{
+          id: 'antecedentes',
+          label: 'Antecedentes penales',
+          time: 'Tiempo por confirmar',
+          price: tariff.criminalRecord,
+          currency: tariff.currency,
+          perDocument: true,
+        }],
+      },
+      {
+        id: 'minjus',
+        label: 'Legalización MINJUS',
+        options: [{
+          id: 'minjus',
+          label: 'Legalización MINJUS',
+          time: 'Tiempo por confirmar',
+          price: tariff.minjus,
+          currency: tariff.currency,
+          perDocument: true,
+        }],
+      },
+    ]
+  }
+
+  if (service.value === 'titulos_estudio_certificacion_notas_plan_tematico') {
+    return [
+      {
+        id: 'obtencion',
+        label: 'Obtención',
+        options: [{
+          id: 'obtencion',
+          label: 'Obtención',
+          time: 'Tiempo por confirmar',
+          price: tariff.obtaining,
+          currency: tariff.currency,
+          perDocument: true,
+        }],
+      },
+      {
+        id: 'minjus',
+        label: 'Legalización MINJUS',
+        options: [{
+          id: 'minjus',
+          label: 'Legalización MINJUS',
+          time: 'Tiempo por confirmar',
+          price: tariff.minjus,
+          currency: tariff.currency,
+          perDocument: true,
+        }],
+      },
+    ]
+  }
+
+  return (service.pricingGroups ?? []).map((group) => {
+    if (group.id === 'obtencion') {
+      return {
+        ...group,
+        label: 'Obtención',
+        options: [{
+          id: 'obtencion',
+          label: 'Obtención',
+          time: 'Tiempo por confirmar',
+          price: tariff.obtaining,
+          currency: tariff.currency,
+          perDocument: true,
+        }],
+      }
+    }
+
+    return {
+      ...group,
+      label: 'Legalización MINJUS',
+      options: [{
+        id: 'minjus',
+        label: 'Legalización MINJUS',
+        time: 'Tiempo por confirmar',
+        price: tariff.minjus,
+        currency: tariff.currency,
+        perDocument: true,
+      }],
+    }
+  })
 }
 
 function formatFileSize(bytes) {
@@ -468,28 +619,40 @@ function ApplicationForm() {
   const [selectedServices, setSelectedServices] = useState([])
   const [consularServices, setConsularServices] = useState([])
   const [consularDocumentCounts, setConsularDocumentCounts] = useState({})
+  const [documentCounts, setDocumentCounts] = useState({})
   const [selectedPricingOptions, setSelectedPricingOptions] = useState({})
   const [serviceDocuments, setServiceDocuments] = useState({})
   const [otherServiceDescription, setOtherServiceDescription] = useState('')
   const [submissionError, setSubmissionError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const fileInputRefs = useRef({})
-  const apostilleTariff = apostilleTariffs[applicationCountry]
-  const basePricingDetails = serviceCatalog.flatMap((service) =>
-      (service.pricingGroups ?? []).flatMap((group) => {
+  const countryTariff = countryTariffs[applicationCountry]
+  const basePricingDetails = serviceCatalog.flatMap((service) => selectedServices.includes(service.value)
+    ?
+      getPricingGroups(service, applicationCountry).flatMap((group) => {
         const optionId = selectedPricingOptions[service.value]?.[group.id]
+          ?? (group.options.length === 1 ? group.options[0].id : '')
         const option = group.options.find((item) => item.id === optionId)
+        const enteredCount = Number.parseInt(
+          documentCounts[`${service.value}:${group.id}`] ?? '1',
+          10,
+        )
+        const documentCount = Number.isFinite(enteredCount) && enteredCount > 0 ? enteredCount : 0
         return option ? [{
           service: service.value,
           service_label: service.label,
           group: group.label,
-          option: option.label,
+          option: option.perDocument
+            ? `${documentCount} documento${documentCount === 1 ? '' : 's'}`
+            : option.label,
           time: option.time,
-          price: option.price,
+          price: option.price == null
+            ? null
+            : option.price * (option.perDocument ? documentCount : 1),
           currency: option.currency,
         }] : []
-      }),
-  )
+      })
+    : [])
   const selectedConsularServices = selectedServices.filter((service) => consularServices.includes(service))
   const consularPricingDetails = selectedConsularServices.flatMap((service) => {
     const serviceInfo = serviceCatalog.find((item) => item.value === service)
@@ -497,17 +660,6 @@ function ApplicationForm() {
     const documentCount = Number.isFinite(enteredCount) && enteredCount > 0 ? enteredCount : 0
     const documentTariff = getConsularDocumentTariff(applicationCountry, service)
     const details = []
-    if (service === selectedConsularServices[0]) {
-      details.push({
-        service,
-        service_label: 'Gestión consular de la solicitud',
-        group: 'Gestión consular (una solicitud)',
-        option: 'Una solicitud',
-        time: 'Tiempo por confirmar',
-        price: apostilleTariff?.management.price ?? null,
-        currency: apostilleTariff?.management.currency ?? null,
-      })
-    }
     if (documentCount > 0) {
       details.push({
         service,
@@ -521,14 +673,43 @@ function ApplicationForm() {
     }
     return details
   })
-  const selectedPricingDetails = [...basePricingDetails, ...consularPricingDetails]
+  const applicationChargeDetails = selectedServices.length > 0
+    ? [
+      countryTariff?.turn != null && {
+        service: selectedServices[0],
+        service_label: 'Cargos de la solicitud',
+        group: 'Turno',
+        option: 'Una vez por solicitud',
+        time: 'Tiempo por confirmar',
+        price: countryTariff.turn,
+        currency: countryTariff.currency,
+      },
+      countryTariff?.service != null && {
+        service: selectedServices[0],
+        service_label: 'Cargos de la solicitud',
+        group: 'Servicio',
+        option: 'Una vez por solicitud',
+        time: 'Tiempo por confirmar',
+        price: countryTariff.service,
+        currency: countryTariff.serviceCurrency ?? countryTariff.currency,
+      },
+    ].filter(Boolean)
+    : []
+  const selectedPricingDetails = [
+    ...basePricingDetails,
+    ...consularPricingDetails,
+    ...applicationChargeDetails,
+  ]
   const totals = selectedPricingDetails.reduce((result, option) => {
     if (option.currency) result[option.currency] = (result[option.currency] ?? 0) + option.price
     return result
   }, {})
   const hasUnpricedSelection = selectedPricingDetails.some((option) => option.price == null)
   const hasCustomPricedServices = selectedServices.some((serviceValue) =>
-    !serviceCatalog.find((service) => service.value === serviceValue)?.pricingGroups,
+    !getPricingGroups(
+      serviceCatalog.find((service) => service.value === serviceValue),
+      applicationCountry,
+    ).length,
   )
   const formattedTotal = [
     totals.CUP ? `${new Intl.NumberFormat('es-CU').format(totals.CUP)} CUP` : '',
@@ -544,7 +725,8 @@ function ApplicationForm() {
     ...selectedServices.flatMap((serviceValue) => {
       const service = serviceCatalog.find((item) => item.value === serviceValue)
       const options = selectedPricingDetails.filter(
-        (item) => item.service === serviceValue && item.group !== 'Gestión consular (una solicitud)',
+        (item) => item.service === serviceValue
+          && item.service_label !== 'Cargos de la solicitud',
       )
       const details = options.length > 0
         ? options.map((option) =>
@@ -556,12 +738,13 @@ function ApplicationForm() {
       }
       return [`- ${service?.label ?? serviceValue}`, ...details]
     }),
-    ...(selectedConsularServices.length > 0
+    ...(applicationChargeDetails.length > 0
       ? [
         '',
-        `Gestión consular (una sola por solicitud): ${apostilleTariff?.management
-          ? formatPrice(apostilleTariff.management)
-          : 'Precio por confirmar'}.`,
+        'Cargos de la solicitud:',
+        ...applicationChargeDetails.map((charge) =>
+          `- ${charge.group}: ${formatPrice(charge)}.`,
+        ),
       ]
       : []),
     '',
@@ -604,7 +787,7 @@ function ApplicationForm() {
     if (isSelected) {
       const catalogEntry = serviceCatalog.find((item) => item.value === service)
       const defaults = Object.fromEntries(
-        (catalogEntry?.pricingGroups ?? [])
+        getPricingGroups(catalogEntry, applicationCountry)
           .filter((group) => group.options.length === 1)
           .map((group) => [group.id, group.options[0].id]),
       )
@@ -695,7 +878,7 @@ function ApplicationForm() {
     }
     const serviceMissingOptions = selectedServices.find((serviceValue) => {
       const service = serviceCatalog.find((item) => item.value === serviceValue)
-      return service?.pricingGroups?.length
+      return getPricingGroups(service, applicationCountry).length
         && !basePricingDetails.some((option) => option.service === serviceValue)
     })
     if (serviceMissingOptions) {
@@ -930,11 +1113,14 @@ function ApplicationForm() {
               <div className="form-field form-field--full">
                 <label htmlFor="application-country">País donde realizarás el trámite / consulado <span className="required-mark">*</span></label>
                 <CountrySearch
-                  onChange={setApplicationCountry}
+                  onChange={(country) => {
+                    setApplicationCountry(country)
+                    setSelectedPricingOptions({})
+                  }}
                   value={applicationCountry}
                 />
                 <span className="field-hint">
-                  Para sumar costos consulares, selecciona el país y elige «Legalización consular» en la tarifa del trámite.
+                  Las tarifas de obtención y MINJUS dependen del país. El turno y el servicio se suman una vez por solicitud cuando tengan tarifa.
                 </span>
               </div>
 
@@ -944,7 +1130,9 @@ function ApplicationForm() {
                 <div className="service-selection__options">
                   {[0, 1].map((columnIndex) => (
                     <div className="service-selection__column" key={columnIndex}>
-                      {serviceCatalog.map(({ value, label, pricingGroups, note }, serviceIndex) => {
+                      {serviceCatalog.map((service, serviceIndex) => {
+                        const { value, label, note } = service
+                        const pricingGroups = getPricingGroups(service, applicationCountry)
                         if (serviceIndex % 2 !== columnIndex) return null
                         const isSelected = selectedServices.includes(value)
                         const documents = serviceDocuments[value] ?? []
@@ -1012,25 +1200,50 @@ function ApplicationForm() {
                             {isSelected && (
                               <div className="service-option__details">
                                 <div className="service-option__pricing">
-                                  {pricingGroups?.map((group) => (
-                                    <label className="service-option__price-field" key={group.id}>
-                                      <span>{group.label}</span>
-                                      <select
-                                        onChange={(event) => setSelectedPricingOptions((current) => ({
-                                          ...current,
-                                          [value]: { ...current[value], [group.id]: event.target.value },
-                                        }))}
-                                        value={selectedPricingOptions[value]?.[group.id] ?? ''}
-                                      >
-                                        <option value="">No incluir</option>
-                                        {group.options.map((option) => (
-                                          <option key={option.id} value={option.id}>
-                                            {option.label} · {option.time} · {formatPrice(option)}
-                                          </option>
-                                        ))}
-                                      </select>
-                                    </label>
-                                  ))}
+                                  {pricingGroups?.map((group) => {
+                                    const selectedOptionId = selectedPricingOptions[value]?.[group.id]
+                                      ?? (group.options.length === 1 ? group.options[0].id : '')
+                                    const selectedOption = group.options.find((option) => option.id === selectedOptionId)
+                                    return (
+                                      <div key={group.id}>
+                                        <label className="service-option__price-field">
+                                          <span>{group.label}</span>
+                                          <select
+                                            onChange={(event) => setSelectedPricingOptions((current) => ({
+                                              ...current,
+                                              [value]: { ...current[value], [group.id]: event.target.value },
+                                            }))}
+                                            value={selectedOptionId}
+                                          >
+                                            <option value="">No incluir</option>
+                                            {group.options.map((option) => (
+                                              <option key={option.id} value={option.id}>
+                                                {option.label} · {option.time} · {formatPrice(option)}
+                                                {option.perDocument ? ' por documento' : ''}
+                                              </option>
+                                            ))}
+                                          </select>
+                                        </label>
+                                        {group.options.some((option) => option.perDocument) && (
+                                          <label className="service-option__consular-quantity">
+                                            Cantidad de documentos
+                                            <input
+                                              aria-label={`Cantidad de documentos para ${group.label} de ${label}`}
+                                              disabled={!selectedOption?.perDocument}
+                                              min="1"
+                                              onChange={(event) => setDocumentCounts((current) => ({
+                                                ...current,
+                                                [`${value}:${group.id}`]: event.target.value,
+                                              }))}
+                                              required={Boolean(selectedOption?.perDocument)}
+                                              type="number"
+                                              value={documentCounts[`${value}:${group.id}`] ?? '1'}
+                                            />
+                                          </label>
+                                        )}
+                                      </div>
+                                    )
+                                  })}
                                   <label className="service-option__price-field">
                                     <span>Legalización en consulado</span>
                                     <select
@@ -1044,7 +1257,7 @@ function ApplicationForm() {
                                         if (event.target.value) {
                                           setConsularDocumentCounts((current) => ({
                                             ...current,
-                                            [value]: current[value] ?? '',
+                                            [value]: current[value] || '1',
                                           }))
                                         }
                                       }}
@@ -1059,16 +1272,6 @@ function ApplicationForm() {
                                   <div className="service-option__consular-pricing">
                                     <p>País del consulado: <strong>{applicationCountry || 'selecciona un país arriba'}</strong></p>
                                     <p>
-                                      {selectedConsularServices[0] === value
-                                        ? 'Gestión consular (una sola por solicitud):'
-                                        : 'Gestión incluida en el cargo único de esta solicitud:'}{' '}
-                                      {selectedConsularServices[0] === value && (
-                                        <strong>{apostilleTariff?.management
-                                          ? formatPrice(apostilleTariff.management)
-                                          : 'Precio por confirmar'}</strong>
-                                      )}
-                                    </p>
-                                    <p>
                                       <label className="service-option__consular-quantity">
                                         Cantidad de documentos a legalizar
                                         <input
@@ -1080,8 +1283,9 @@ function ApplicationForm() {
                                               [value]: event.target.value,
                                             }))
                                           }}
+                                          required
                                           type="number"
-                                          value={consularDocumentCounts[value] ?? ''}
+                                          value={consularDocumentCounts[value] ?? '1'}
                                         />
                                       </label>
                                     </p>
@@ -1136,9 +1340,9 @@ function ApplicationForm() {
                   <ul>
                     {selectedServices.map((serviceValue) => {
                       const service = serviceCatalog.find((item) => item.value === serviceValue)
-                      const consularSelected = consularServices.includes(serviceValue)
                       const options = selectedPricingDetails.filter(
-                        (item) => item.service === serviceValue,
+                        (item) => item.service === serviceValue
+                          && item.service_label !== 'Cargos de la solicitud',
                       )
                       return (
                         <li key={serviceValue}>
@@ -1152,14 +1356,24 @@ function ApplicationForm() {
                               ))}
                             </ul>
                             : <span className="service-summary__pending">
-                              {consularSelected
-                                ? 'Incluido en la gestión consular única de esta solicitud.'
-                                : service?.note ?? 'Selecciona las opciones de servicio que necesitas.'}
+                              {service?.note ?? 'Selecciona las opciones de servicio que necesitas.'}
                             </span>}
                         </li>
                       )
                     })}
                   </ul>
+                  {applicationChargeDetails.length > 0 && (
+                    <div className="service-summary__charges">
+                      <strong>Cargos de la solicitud</strong>
+                      <ul>
+                        {applicationChargeDetails.map((charge) => (
+                          <li key={charge.group}>
+                            {charge.group}: {charge.option} · {formatPrice(charge)}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                   <p className="service-summary__total">
                     Total estimado: {formattedTotal}
                   </p>
