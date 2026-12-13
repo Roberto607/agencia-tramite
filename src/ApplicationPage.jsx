@@ -371,7 +371,7 @@ function getPricingGroups(service, country) {
         options: [{
           id: 'declaracion_valores',
           label: 'Declaración de valores',
-          time: 'Tiempo por confirmar',
+          time: '',
           price: tariff.declarationOfValue,
           currency: tariff.currency,
           perDocument: true,
@@ -387,7 +387,7 @@ function getPricingGroups(service, country) {
       options: [{
         id: 'traduccion',
         label: 'Traducción certificada',
-        time: 'Tiempo por confirmar',
+        time: '',
         price: tariff.translation,
         currency: tariff.currency,
         perDocument: true,
@@ -403,7 +403,7 @@ function getPricingGroups(service, country) {
         options: [{
           id: 'antecedentes',
           label: 'Antecedentes penales',
-          time: 'Tiempo por confirmar',
+          time: '',
           price: tariff.criminalRecord,
           currency: tariff.currency,
           perDocument: true,
@@ -415,7 +415,7 @@ function getPricingGroups(service, country) {
         options: [{
           id: 'minjus',
           label: 'Legalización MINJUS',
-          time: 'Tiempo por confirmar',
+          time: '',
           price: tariff.minjus,
           currency: tariff.currency,
           perDocument: true,
@@ -432,7 +432,7 @@ function getPricingGroups(service, country) {
         options: [{
           id: 'obtencion',
           label: 'Obtención',
-          time: 'Tiempo por confirmar',
+          time: '',
           price: tariff.obtaining,
           currency: tariff.currency,
           perDocument: true,
@@ -444,7 +444,7 @@ function getPricingGroups(service, country) {
         options: [{
           id: 'minjus',
           label: 'Legalización MINJUS',
-          time: 'Tiempo por confirmar',
+          time: '',
           price: tariff.minjus,
           currency: tariff.currency,
           perDocument: true,
@@ -461,7 +461,7 @@ function getPricingGroups(service, country) {
         options: [{
           id: 'obtencion',
           label: 'Obtención',
-          time: 'Tiempo por confirmar',
+          time: '',
           price: tariff.obtaining,
           currency: tariff.currency,
           perDocument: true,
@@ -475,7 +475,7 @@ function getPricingGroups(service, country) {
       options: [{
         id: 'minjus',
         label: 'Legalización MINJUS',
-        time: 'Tiempo por confirmar',
+        time: '',
         price: tariff.minjus,
         currency: tariff.currency,
         perDocument: true,
@@ -666,7 +666,7 @@ function ApplicationForm() {
         service_label: serviceInfo?.label ?? service,
         group: 'Legalización consular',
         option: `${documentCount} documento${documentCount === 1 ? '' : 's'}`,
-        time: 'Tiempo por confirmar',
+        time: '',
         price: documentTariff ? documentCount * documentTariff.price : null,
         currency: documentTariff?.currency ?? null,
       })
@@ -680,7 +680,7 @@ function ApplicationForm() {
         service_label: 'Cargos de la solicitud',
         group: 'Turno',
         option: 'Una vez por solicitud',
-        time: 'Tiempo por confirmar',
+        time: '',
         price: countryTariff.turn,
         currency: countryTariff.currency,
       },
@@ -689,7 +689,7 @@ function ApplicationForm() {
         service_label: 'Cargos de la solicitud',
         group: 'Servicio',
         option: 'Una vez por solicitud',
-        time: 'Tiempo por confirmar',
+        time: '',
         price: countryTariff.service,
         currency: countryTariff.serviceCurrency ?? countryTariff.currency,
       },
@@ -730,7 +730,7 @@ function ApplicationForm() {
       )
       const details = options.length > 0
         ? options.map((option) =>
-          `  - ${option.group}: ${option.option} | ${option.time} | ${formatPrice(option)}`,
+          `  - ${option.group}: ${option.option}${option.time ? ` | ${option.time}` : ''} | ${formatPrice(option)}`,
         )
         : [`  - ${service?.note ?? 'Tiempo y costo por confirmar.'}`]
       if (serviceValue === 'otros' && otherServiceDescription.trim()) {
@@ -1128,12 +1128,12 @@ function ApplicationForm() {
                 <legend>Selecciona los trámites que necesitas <span className="required-mark">*</span></legend>
                 <p className="service-selection__hint">Puedes marcar más de uno.</p>
                 <div className="service-selection__options">
-                  {[0, 1].map((columnIndex) => (
-                    <div className="service-selection__column" key={columnIndex}>
-                      {serviceCatalog.map((service, serviceIndex) => {
-                        const { value, label, note } = service
+                      {serviceCatalog.map((service) => {
+                        const { value, label } = service
+                        const note = service.value === 'declaracion_valores' && applicationCountry === 'Italia'
+                          ? ''
+                          : service.note
                         const pricingGroups = getPricingGroups(service, applicationCountry)
-                        if (serviceIndex % 2 !== columnIndex) return null
                         const isSelected = selectedServices.includes(value)
                         const documents = serviceDocuments[value] ?? []
                         const isConsularSelected = consularServices.includes(value)
@@ -1145,7 +1145,6 @@ function ApplicationForm() {
                           <div
                             className={`service-option${isSelected ? ' service-option--selected' : ''}`}
                             key={value}
-                            style={{ order: serviceIndex }}
                           >
                             <div className="service-option__row">
                               <label className="service-option__choice">
@@ -1218,7 +1217,7 @@ function ApplicationForm() {
                                             <option value="">No incluir</option>
                                             {group.options.map((option) => (
                                               <option key={option.id} value={option.id}>
-                                                {option.label} · {option.time} · {formatPrice(option)}
+                                                {option.label}{option.time ? ` · ${option.time}` : ''} · {formatPrice(option)}
                                                 {option.perDocument ? ' por documento' : ''}
                                               </option>
                                             ))}
@@ -1329,8 +1328,6 @@ function ApplicationForm() {
                           </div>
                         )
                       })}
-                    </div>
-                  ))}
                 </div>
               </fieldset>
 
@@ -1351,7 +1348,7 @@ function ApplicationForm() {
                             ? <ul>
                               {options.map((option) => (
                                 <li key={`${option.group}-${option.option}`}>
-                                  {option.group}: {option.option} · {option.time} · {formatPrice(option)}
+                                  {option.group}: {option.option}{option.time ? ` · ${option.time}` : ''} · {formatPrice(option)}
                                 </li>
                               ))}
                             </ul>
@@ -1431,7 +1428,7 @@ function ApplicationForm() {
                       {options.length > 0
                         ? <ul className="application-complete__options">{options.map((option) => (
                           <li key={`${option.group}-${option.option}`}>
-                            {option.group}: {option.option} · {option.time} · {formatPrice(option)}
+                            {option.group}: {option.option}{option.time ? ` · ${option.time}` : ''} · {formatPrice(option)}
                           </li>
                         ))}</ul>
                         : <span className="application-complete__description">{service?.note ?? 'Pendiente de cotización'}</span>}
